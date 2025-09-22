@@ -1,0 +1,81 @@
+<template>
+    <lightning-card title="Document Upload Center" icon-name="standard:document">
+        
+        <!-- Loading Spinner -->
+        <template if:true={isLoading}>
+            <div class="slds-p-around_medium slds-align_absolute-center">
+                <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+            </div>
+        </template>
+
+        <!-- Error Message -->
+        <template if:true={hasError}>
+            <div class="slds-p-around_medium">
+                <div class="slds-notify slds-notify_alert slds-theme_error" role="alert">
+                    <span class="slds-assistive-text">error</span>
+                    <h2>{errorMessage}</h2>
+                </div>
+            </div>
+        </template>
+
+        <!-- Main Content (only show if not loading and no error) -->
+        <template if:false={isLoading}>
+            <template if:false={hasError}>
+                
+                <!-- Instructions -->
+                <div class="slds-p-around_medium">
+                    <div class="slds-text-heading_small">Required Documents</div>
+                    <div class="slds-text-body_regular slds-p-top_small">
+                        Please upload all required documents to complete your account verification.
+                    </div>
+                </div>
+
+                <!-- Document Checklist -->
+                <div class="slds-p-around_medium">
+                    <template if:true={hasChecklistItems}>
+                        <template for:each={checklistItems} for:item="item">
+                            <div key={item.Id} class="slds-box slds-m-bottom_small">
+                                <div class="slds-grid slds-wrap">
+                                    <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12">
+                                        <div class="slds-text-heading_small">{item.Name}</div>
+                                        <div class="slds-text-color_weak slds-p-top_x-small">
+                                            Status: {item.displayStatus}
+                                        </div>
+                                    </div>
+                                    <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                        <template if:false={item.isCompleted}>
+                                            <lightning-file-upload
+                                                label="Upload"
+                                                name="fileUploader"
+                                                accept=".pdf,.jpg,.png"
+                                                record-id={accountId}
+                                                onuploadfinished={handleUploadFinished}
+                                                data-item-id={item.Id}>
+                                            </lightning-file-upload>
+                                        </template>
+                                        <template if:true={item.isCompleted}>
+                                            <div class="slds-align_absolute-center">
+                                                <lightning-badge label="✓ Uploaded" 
+                                                               class="slds-theme_success">
+                                                </lightning-badge>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </template>
+                    
+                    <!-- No Items Message -->
+                    <template if:false={hasChecklistItems}>
+                        <div class="slds-text-body_regular slds-text-color_weak slds-text-align_center slds-p-vertical_large">
+                            {noItemsMessage}
+                        </div>
+                    </template>
+                </div>
+
+            </template>
+        </template>
+
+    </lightning-card>
+</template>
