@@ -1,0 +1,15 @@
+.slds-card_boundary {
+    border: 1px solid #dddbda;
+    border-radius: 0.25rem;
+}
+
+.slds-scoped-notification_light.slds-theme_success {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+    color: #155724;
+}
+
+.slds-illustration__svg {
+    max-width: 100%;
+    height: auto;
+}

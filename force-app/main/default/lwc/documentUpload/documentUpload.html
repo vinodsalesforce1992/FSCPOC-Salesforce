@@ -1,75 +1,190 @@
 <template>
-    <lightning-card title="Document Upload Center" icon-name="standard:document">
+    <lightning-card title="KYC Document Upload Portal" icon-name="standard:document">
         
-        <!-- Loading Spinner -->
+        <!-- Loading State -->
         <template if:true={isLoading}>
-            <div class="slds-p-around_medium slds-align_absolute-center">
-                <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
-            </div>
-        </template>
-
-        <!-- Error Message -->
-        <template if:true={hasError}>
-            <div class="slds-p-around_medium">
-                <div class="slds-notify slds-notify_alert slds-theme_error" role="alert">
-                    <span class="slds-assistive-text">error</span>
-                    <h2>{errorMessage}</h2>
+            <div class="slds-p-around_large slds-align_absolute-center">
+                <div class="slds-text-align_center">
+                    <lightning-spinner alternative-text="Loading documents..." size="medium"></lightning-spinner>
+                    <div class="slds-text-body_regular slds-m-top_medium">Loading your documents...</div>
                 </div>
             </div>
         </template>
 
-        <!-- Main Content (only show if not loading and no error) -->
-        <template if:false={isLoading}>
-            <template if:false={hasError}>
+        <!-- Error State -->
+        <template if:true={hasError}>
+            <div class="slds-p-around_medium">
+                <div class="slds-notify slds-notify_alert slds-alert_error" role="alert">
+                    <span class="slds-assistive-text">error</span>
+                    <span class="slds-icon_container slds-icon-utility-error slds-m-right_x-small">
+                        <lightning-icon icon-name="utility:error" variant="error" size="x-small"></lightning-icon>
+                    </span>
+                    <h2>
+                        <span class="slds-text-heading_small">{errorMessage}</span>
+                    </h2>
+                </div>
+            </div>
+        </template>
+
+        <!-- Main Content (show only when not loading and no error) -->
+        <template if:true={isNotLoading}>
+            <template if:true={isNotError}>
                 
-                <!-- Instructions -->
-                <div class="slds-p-around_medium">
-                    <div class="slds-text-heading_small">Required Documents</div>
-                    <div class="slds-text-body_regular slds-p-top_small">
-                        Please upload all required documents to complete your account verification.
+                <!-- Instructions Section -->
+                <div class="slds-p-around_medium slds-border_bottom">
+                    <div class="slds-grid slds-wrap slds-gutters">
+                        <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12">
+                            <h2 class="slds-text-heading_small slds-m-bottom_small">Document Upload Instructions</h2>
+                            <ul class="slds-list_dotted slds-text-body_regular">
+                                <li>Upload all required KYC documents to complete your verification</li>
+                                <li>Accepted formats: PDF, JPG, PNG (Maximum size: 10MB per file)</li>
+                                <li>Ensure all documents are clear and readable</li>
+                                <li>Documents will be reviewed within 1-2 business days</li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Progress Summary -->
+                        <template if:true={hasChecklistItems}>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
+                                <div class="slds-box slds-box_xx-small slds-theme_shade">
+                                    <div class="slds-text-align_center">
+                                        <div class="slds-text-heading_large slds-text-color_success">{uploadedDocuments}</div>
+                                        <div class="slds-text-body_small">of {totalDocuments} Documents Uploaded</div>
+                                        
+                                        <div class="slds-m-top_small">
+                                            <lightning-progress-bar 
+                                                value={uploadProgress} 
+                                                size="large" 
+                                                variant={progressVariant}>
+                                            </lightning-progress-bar>
+                                            <div class="slds-text-body_small slds-m-top_x-small">{uploadProgress}% Complete</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
                     </div>
                 </div>
 
-                <!-- Document Checklist -->
+                <!-- Document Checklist Section -->
                 <div class="slds-p-around_medium">
                     <template if:true={hasChecklistItems}>
-                        <template for:each={checklistItems} for:item="item">
-                            <div key={item.Id} class="slds-box slds-m-bottom_small">
-                                <div class="slds-grid slds-wrap">
-                                    <div class="slds-col slds-size_1-of-1 slds-medium-size_8-of-12">
-                                        <div class="slds-text-heading_small">{item.Name}</div>
-                                        <div class="slds-text-color_weak slds-p-top_x-small">
-                                            Status: {item.displayStatus}
+                        <h2 class="slds-text-heading_small slds-m-bottom_medium">
+                            Required Documents
+                            <template if:true={hasRemainingDocuments}>
+                                <span class="slds-badge slds-m-left_x-small">{remainingDocuments} Remaining</span>
+                            </template>
+                        </h2>
+                        
+                        <!-- Document Items -->
+                        <div class="slds-grid slds-wrap slds-gutters">
+                            <template for:each={checklistItems} for:item="item">
+                                <div key={item.Id} class="slds-col slds-size_1-of-1 slds-large-size_1-of-2">
+                                    <article class="slds-card slds-card_boundary slds-m-bottom_small">
+                                        <div class="slds-card__header slds-grid">
+                                            <header class="slds-media slds-media_center slds-has-flexi-truncate">
+                                                <div class="slds-media__figure">
+                                                    <template if:true={item.isCompleted}>
+                                                        <lightning-icon 
+                                                            icon-name="utility:success" 
+                                                            variant="success"
+                                                            size="small">
+                                                        </lightning-icon>
+                                                    </template>
+                                                    <template if:true={item.isPending}>
+                                                        <lightning-icon 
+                                                            icon-name="utility:file" 
+                                                            size="small">
+                                                        </lightning-icon>
+                                                    </template>
+                                                </div>
+                                                <div class="slds-media__body">
+                                                    <h2 class="slds-text-heading_small">
+                                                        {item.Name}
+                                                    </h2>
+                                                    <p class={item.statusColor}>
+                                                        {item.displayStatus}
+                                                    </p>
+                                                </div>
+                                            </header>
                                         </div>
+                                        
+                                        <div class="slds-card__body slds-card__body_inner">
+                                            <template if:true={item.IsRequired}>
+                                                <lightning-badge label="Required" variant="error" class="slds-m-bottom_small"></lightning-badge>
+                                            </template>
+                                            
+                                            <template if:true={item.isPending}>
+                                                <template if:true={item.isUploading}>
+                                                    <div class="slds-align_absolute-center slds-p-around_small">
+                                                        <lightning-spinner alternative-text="Uploading..." size="small"></lightning-spinner>
+                                                    </div>
+                                                </template>
+                                                <template if:false={item.isUploading}>
+                                                    <lightning-file-upload
+                                                        label="Select File to Upload"
+                                                        name="fileUploader"
+                                                        accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.csv"
+                                                        record-id={accountId}
+                                                        onuploadfinished={handleUploadFinished}
+                                                        data-item-id={item.Id}>
+                                                    </lightning-file-upload>
+                                                </template>
+                                            </template>
+                                            
+                                            <template if:true={item.isCompleted}>
+                                                <div class="slds-text-align_center slds-p-around_small">
+                                                    <lightning-icon 
+                                                        icon-name="utility:check" 
+                                                        variant="success"
+                                                        size="large">
+                                                    </lightning-icon>
+                                                    <div class="slds-text-heading_small slds-text-color_success slds-m-top_x-small">
+                                                        Document Uploaded Successfully
+                                                    </div>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </article>
+                                </div>
+                            </template>
+                        </div>
+                        
+                        <!-- Success Message when all uploaded -->
+                        <template if:true={allDocumentsUploaded}>
+                            <div class="slds-m-top_large">
+                                <div class="slds-scoped-notification slds-media slds-media_center slds-scoped-notification_light slds-theme_success">
+                                    <div class="slds-media__figure">
+                                        <lightning-icon 
+                                            icon-name="utility:success" 
+                                            variant="success"
+                                            size="small">
+                                        </lightning-icon>
                                     </div>
-                                    <div class="slds-col slds-size_1-of-1 slds-medium-size_4-of-12">
-                                        <template if:false={item.isCompleted}>
-                                            <lightning-file-upload
-                                                label="Upload"
-                                                name="fileUploader"
-                                                accept=".pdf,.jpg,.png"
-                                                record-id={accountId}
-                                                onuploadfinished={handleUploadFinished}
-                                                data-item-id={item.Id}>
-                                            </lightning-file-upload>
-                                        </template>
-                                        <template if:true={item.isCompleted}>
-                                            <div class="slds-align_absolute-center">
-                                                <lightning-badge label="✓ Uploaded" 
-                                                               class="slds-theme_success">
-                                                </lightning-badge>
-                                            </div>
-                                        </template>
+                                    <div class="slds-media__body">
+                                        <h2 class="slds-text-heading_small">All Documents Successfully Uploaded!</h2>
+                                        <p>Your KYC documents have been submitted for review. Our compliance team will review them within 1-2 business days.</p>
+                                        <p class="slds-m-top_x-small">You will receive an email notification once your documents have been verified.</p>
                                     </div>
                                 </div>
                             </div>
                         </template>
                     </template>
                     
-                    <!-- No Items Message -->
-                    <template if:false={hasChecklistItems}>
-                        <div class="slds-text-body_regular slds-text-color_weak slds-text-align_center slds-p-vertical_large">
-                            {noItemsMessage}
+                    <!-- No Documents Message -->
+                    <template if:true={hasNoChecklistItems}>
+                        <div class="slds-illustration slds-illustration_large slds-m-vertical_large">
+                            <div class="slds-text-align_center">
+                                <lightning-icon 
+                                    icon-name="utility:page" 
+                                    size="large"
+                                    class="slds-m-bottom_medium">
+                                </lightning-icon>
+                                <div class="slds-text-longform slds-m-top_large">
+                                    <h3 class="slds-text-heading_medium">No Documents to Upload</h3>
+                                    <p class="slds-text-body_regular slds-m-top_medium">{noItemsMessage}</p>
+                                </div>
+                            </div>
                         </div>
                     </template>
                 </div>
